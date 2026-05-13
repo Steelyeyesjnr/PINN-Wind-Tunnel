@@ -1,0 +1,39 @@
+# =========================
+# Machine Learning / PyTorch
+# =========================
+# Ignore all model weights and checkpoints
+*.pth
+*.pt
+*.ckpt
+
+# =========================
+# Post-Processing / Visuals
+# =========================
+# Ignore generated fluid flow plots and figures
+*.png
+*.jpg
+*.jpeg
+*.svg
+*.pdf
+
+# =========================
+# Python & Environments
+# =========================
+# Ignore Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Ignore your specific virtual environment (and standard ones)
+pinn_env/
+venv/
+env/
+.venv/
+
+# =========================
+# OS & Editor Files
+# =========================
+# Ignore Mac/Windows system files
+.DS_Store
+Thumbs.db
+
