@@ -6,7 +6,7 @@ from model import PINN
 # 1. Load the Trained Model
 model = PINN()
 try:
-    model.load_state_dict(torch.load("test results/base-02/hypersonic_pinn.pth"))
+    model.load_state_dict(torch.load("test results/base-03/hypersonic_pinn.pth"))
     print("Successfully loaded trained model weights.")
 except FileNotFoundError:
     print("Error: Could not find 'hypersonic_pinn.pth'. Ensure you are in the correct directory.")
@@ -63,6 +63,26 @@ plt.tight_layout()
 # Save the high-res image and show it
 plt.savefig("final_mach5_simulation.png", dpi=300)
 print("Saved visualization as 'final_mach5_simulation.png'")
+
+
+# Virtual probe function
+def probe_wind_tunnel(model, x, y):
+    point = torch.tensor([[x, y]], dtype=torch.float32)
+    with torch.no_grad():
+        prediction = model(point).numpy()[0]
+    u, v, p = prediction[1], prediction[2], prediction[3]
+    return u, v, p
+
+# Click-listener function
+def onclick(event):
+    # Make sure we actually clicked inside the graph
+    if event.xdata is not None and event.ydata is not None:
+        x, y = event.xdata, event.ydata
+        u, v, p = probe_wind_tunnel(model, x, y)
+        print(f"probe @ X:{x:.2f}, Y:{y:.2f} | Velocity: u={u:.3f}, v={v:.3f} | Pressure: {p:.3f}")
+
+fig = plt.gcf() # Get current figure
+fig.canvas.mpl_connect('button_press_event', onclick)
 
 # Pause execution until you close the window
 plt.show()
