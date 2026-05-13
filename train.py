@@ -43,6 +43,8 @@ gamma = 1.4
 inlet_targets = torch.tensor([1.0, 1.0, 0.0, 1.0], dtype=torch.float32).repeat(X_inlet.shape[0], 1)
 # Target values for the surface (no slip condition)
 surface_targets_uv = torch.zeros((X_surface.shape[0], 2), dtype=torch.float32)
+# Target values for the far-field
+farfield_targets = torch.tensor([1.0, 1.0, 0.0, 1.0], dtype=torch.float32).repeat(X_farfield.shape[0], 1)
 
 # Loss weights
 lambda_pde = 1.0
@@ -98,7 +100,7 @@ for epoch in range(iter_adam):
     loss_surface = torch.mean(surface_pred[:, 1:3]**2)
 
     farfield_pred = model(X_farfield)
-    loss_farfield = torch.mean((farfield_pred - inlet_targets)**2)
+    loss_farfield = torch.mean((farfield_pred - farfield_targets)**2)
 
     # Total loss
     total_loss = (lambda_pde * loss_pde) + (lambda_inlet * loss_inlet) + (lambda_surface * loss_surface) + (lambda_farfield * loss_farfield)
@@ -134,7 +136,7 @@ for epoch in range(iter_lbfgs):
         loss_surface = torch.mean(surface_pred[:, 1:3]**2)
 
         farfield_pred = model(X_farfield)
-        loss_farfield = torch.mean((farfield_pred - inlet_targets)**2)
+        loss_farfield = torch.mean((farfield_pred - farfield_targets)**2)
 
         total_loss = (lambda_pde * loss_pde) + (lambda_inlet * loss_inlet) + (lambda_surface * loss_surface) + (lambda_farfield * loss_farfield)
         

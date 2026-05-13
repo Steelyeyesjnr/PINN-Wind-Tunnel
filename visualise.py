@@ -6,7 +6,7 @@ from model import PINN
 # 1. Load the Trained Model
 model = PINN()
 try:
-    model.load_state_dict(torch.load("test results/base-05/hypersonic_pinn.pth"))
+    model.load_state_dict(torch.load("test results/base-06/hypersonic_pinn.pth"))
     print("Successfully loaded trained model weights.")
 except FileNotFoundError:
     print("Error: Could not find 'hypersonic_pinn.pth'. Ensure you are in the correct directory.")
