@@ -3,19 +3,28 @@ import torch.nn as nn
 class PINN(nn.Module):
     def __init__(self):
         super(PINN, self).__init__()
-        # Define a sequence of Linear layers with Tanh activation
-        # Input: (x, y) -> Output: (rho, u, v, p)
 
+        # Define a sequence of Linear layers with Tanh activation
         self.net = nn.Sequential(
-            nn.Linear(2, 64),
+            nn.Linear(2, 128),   # Input layer (x, y)
             nn.Tanh(),
-            nn.Linear(64, 64),
+            nn.Linear(128, 128), # Hidden 1
             nn.Tanh(),
-            nn.Linear(64, 64),
+            nn.Linear(128, 128), # Hidden 2
             nn.Tanh(),
-            nn.Linear(64, 64),
+            nn.Linear(128, 128), # Hidden 3
             nn.Tanh(),
-            nn.Linear(64, 4)
+            nn.Linear(128, 128), # Hidden 4
+            nn.Tanh(),
+            nn.Linear(128, 128), # Hidden 5
+            nn.Tanh(),
+            nn.Linear(128, 128), # Hidden 6
+            nn.Tanh(),
+            nn.Linear(128, 128), # Hidden 7
+            nn.Tanh(),
+            nn.Linear(128, 128), # Hidden 8
+            nn.Tanh(),
+            nn.Linear(128, 4)    # Output layer (u, v, p)
         )
         self.apply(self._init_weights)
 

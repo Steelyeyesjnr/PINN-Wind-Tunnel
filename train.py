@@ -45,7 +45,7 @@ inlet_targets = torch.tensor([1.0, 1.0, 0.0, 1.0], dtype=torch.float32).repeat(X
 surface_targets_uv = torch.zeros((X_surface.shape[0], 2), dtype=torch.float32)
 
 # Loss weights
-lambda_pde = 10.0
+lambda_pde = 1.0
 lambda_inlet = 10.0
 lambda_surface = 10.0
 
