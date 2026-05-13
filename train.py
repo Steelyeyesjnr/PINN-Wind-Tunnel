@@ -13,7 +13,7 @@ model = PINN()
 
 # Optimisers
 optimizer_adam = optim.Adam(model.parameters(), lr=1e-3)
-optimizer_lbfgs = optim.LBFGS(model.parameters(), max_iter=20)
+optimizer_lbfgs = optim.LBFGS(model.parameters(), max_iter=20, tolerance_grad=1e-9, tolerance_change=1e-11, line_search_fn="strong_wolfe")
 
 iter_adam = 10000
 iter_lbfgs = 1000
@@ -35,7 +35,7 @@ X_farfield = to_tensor(farfield)
 X_surface = to_tensor(surface)
 
 # Re, Mach and gamma values
-Re = 1000
+Re = 10000
 Mach = 5.0
 gamma = 1.4
 
@@ -48,6 +48,7 @@ surface_targets_uv = torch.zeros((X_surface.shape[0], 2), dtype=torch.float32)
 lambda_pde = 1.0
 lambda_inlet = 10.0
 lambda_surface = 10.0
+lambda_farfield = 10.0
 
 # lists for plotting
 epoch_history = []
@@ -96,8 +97,11 @@ for epoch in range(iter_adam):
     surface_pred = model(X_surface)
     loss_surface = torch.mean(surface_pred[:, 1:3]**2)
 
+    farfield_pred = model(X_farfield)
+    loss_farfield = torch.mean((farfield_pred - inlet_targets)**2)
+
     # Total loss
-    total_loss = (lambda_pde * loss_pde) + (lambda_inlet * loss_inlet) + (lambda_surface * loss_surface)
+    total_loss = (lambda_pde * loss_pde) + (lambda_inlet * loss_inlet) + (lambda_surface * loss_surface) + (lambda_farfield * loss_farfield)
     
     # Backpropagation
     total_loss.backward()
@@ -129,7 +133,10 @@ for epoch in range(iter_lbfgs):
         surface_pred = model(X_surface)
         loss_surface = torch.mean(surface_pred[:, 1:3]**2)
 
-        total_loss = (lambda_pde * loss_pde) + (lambda_inlet * loss_inlet) + (lambda_surface * loss_surface)
+        farfield_pred = model(X_farfield)
+        loss_farfield = torch.mean((farfield_pred - inlet_targets)**2)
+
+        total_loss = (lambda_pde * loss_pde) + (lambda_inlet * loss_inlet) + (lambda_surface * loss_surface) + (lambda_farfield * loss_farfield)
         
         total_loss.backward()
         return total_loss

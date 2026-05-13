@@ -6,25 +6,17 @@ class PINN(nn.Module):
 
         # Define a sequence of Linear layers with Tanh activation
         self.net = nn.Sequential(
-            nn.Linear(2, 128),   # Input layer (x, y)
+            nn.Linear(2, 64),   # Input layer (x, y)
             nn.Tanh(),
-            nn.Linear(128, 128), # Hidden 1
+            nn.Linear(64, 64),  # Hidden 1
             nn.Tanh(),
-            nn.Linear(128, 128), # Hidden 2
+            nn.Linear(64, 64),  # Hidden 2
             nn.Tanh(),
-            nn.Linear(128, 128), # Hidden 3
+            nn.Linear(64, 64),  # Hidden 3
             nn.Tanh(),
-            nn.Linear(128, 128), # Hidden 4
+            nn.Linear(64, 64),  # Hidden 4
             nn.Tanh(),
-            nn.Linear(128, 128), # Hidden 5
-            nn.Tanh(),
-            nn.Linear(128, 128), # Hidden 6
-            nn.Tanh(),
-            nn.Linear(128, 128), # Hidden 7
-            nn.Tanh(),
-            nn.Linear(128, 128), # Hidden 8
-            nn.Tanh(),
-            nn.Linear(128, 4)    # Output layer (u, v, p)
+            nn.Linear(64, 4)    # Output layer (rho, u, v, p)
         )
         self.apply(self._init_weights)
 
