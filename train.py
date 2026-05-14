@@ -11,11 +11,19 @@ plt.ion()
 # Initialize Model and Adam Optimiser
 model = PINN()
 
+# --- TRANSFER LEARNING INJECTION ---
+try:
+    model.load_state_dict(torch.load("test results/base-06/hypersonic_pinn.pth")) 
+    print("Transfer Learning Active: Loaded previous weights!")
+except FileNotFoundError:
+    print("Starting from scratch (no previous weights found).")
+# -----------------------------------
+
 # Optimisers
 optimizer_adam = optim.Adam(model.parameters(), lr=1e-3)
 optimizer_lbfgs = optim.LBFGS(model.parameters(), max_iter=20, tolerance_grad=1e-9, tolerance_change=1e-11, line_search_fn="strong_wolfe")
 
-iter_adam = 10000
+iter_adam = 2000
 iter_lbfgs = 1000
 
 # Loading geometry
@@ -119,47 +127,51 @@ for epoch in range(iter_adam):
 
 # L-BFGS Finetuning 
 print("Start L-BFGS finetuning")
-for epoch in range(iter_lbfgs):
-    
-
-    def closure():
-        optimizer_lbfgs.zero_grad()
-    
-        x_phys = X_air[:, 0:1]
-        y_phys = X_air[:, 1:2]
-        loss_pde = navier_stokes_loss(model, x_phys, y_phys, Re, Mach, gamma)
-
-        inlet_pred = model(X_inlet)
-        loss_inlet = torch.mean((inlet_pred - inlet_targets)**2)
+try:
+    for epoch in range(iter_lbfgs):
         
-        surface_pred = model(X_surface)
-        loss_surface = torch.mean(surface_pred[:, 1:3]**2)
 
-        farfield_pred = model(X_farfield)
-        loss_farfield = torch.mean((farfield_pred - farfield_targets)**2)
-
-        total_loss = (lambda_pde * loss_pde) + (lambda_inlet * loss_inlet) + (lambda_surface * loss_surface) + (lambda_farfield * loss_farfield)
+        def closure():
+            optimizer_lbfgs.zero_grad()
         
-        total_loss.backward()
-        return total_loss
-    
-    optimizer_lbfgs.step(closure)
+            x_phys = X_air[:, 0:1]
+            y_phys = X_air[:, 1:2]
+            loss_pde = navier_stokes_loss(model, x_phys, y_phys, Re, Mach, gamma)
 
-    current_loss = closure().item()
+            inlet_pred = model(X_inlet)
+            loss_inlet = torch.mean((inlet_pred - inlet_targets)**2)
+            
+            surface_pred = model(X_surface)
+            loss_surface = torch.mean(surface_pred[:, 1:3]**2)
 
-    current_epoch = iter_adam + epoch
-    epoch_history.append(current_epoch)
-    loss_history.append(current_loss)
+            farfield_pred = model(X_farfield)
+            loss_farfield = torch.mean((farfield_pred - farfield_targets)**2)
 
-    # Logging to terminal 
-    if epoch % 10 == 0:
-        print(f"L-BFGS Epoch {epoch}/{iter_lbfgs}, Loss: {current_loss:.6f}")
-        update_dashboard(current_epoch, current_loss)
+            total_loss = (lambda_pde * loss_pde) + (lambda_inlet * loss_inlet) + (lambda_surface * loss_surface) + (lambda_farfield * loss_farfield)
+            
+            total_loss.backward()
+            return total_loss
+        
+        optimizer_lbfgs.step(closure)
 
-    # Saves my computer blowing up
-    if current_loss < 1e-7:
-        print(" Converged")
-        break
+        current_loss = closure().item()
+
+        current_epoch = iter_adam + epoch
+        epoch_history.append(current_epoch)
+        loss_history.append(current_loss)
+
+        # Logging to terminal 
+        if epoch % 10 == 0:
+            print(f"L-BFGS Epoch {epoch}/{iter_lbfgs}, Loss: {current_loss:.6f}")
+            update_dashboard(current_epoch, current_loss)
+
+        # Saves my computer blowing up
+        if current_loss < 1e-7:
+            print(" Converged")
+            break
+except KeyboardInterrupt:
+    print("\n[!] Training interrupted by user\n")
+
 
 # Save the trained weights once finished
 torch.save(model.state_dict(), "hypersonic_pinn.pth")

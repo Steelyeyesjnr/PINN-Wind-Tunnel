@@ -2,11 +2,12 @@ import torch
 import numpy as np
 import matplotlib.pyplot as plt
 from model import PINN
+from geometry import is_inside_capsule
 
 # 1. Load the Trained Model
 model = PINN()
 try:
-    model.load_state_dict(torch.load("test results/base-06/hypersonic_pinn.pth"))
+    model.load_state_dict(torch.load("hypersonic_pinn.pth"))
     print("Successfully loaded trained model weights.")
 except FileNotFoundError:
     print("Error: Could not find 'hypersonic_pinn.pth'. Ensure you are in the correct directory.")
@@ -39,6 +40,19 @@ centerline_pressure = p[100, :]
 max_pressure = np.max(centerline_pressure)
 print(f"--> Predicted Max Stagnation Pressure: {max_pressure:.4f}")
 
+# Convert the flattened grid points back to a numpy array for the geometry function
+coords_for_mask = grid_pts.numpy()
+
+# Call the exact function from geometry.py
+flat_mask = is_inside_capsule(coords_for_mask)
+
+# Reshape the flat 40,000-point mask back into the 200x200 grid
+inside_capsule = flat_mask.reshape(200, 200)
+
+# Overwrite the PINN's internal ghost data with NaNs
+p[inside_capsule] = np.nan
+vel_mag[inside_capsule] = np.nan
+
 # 5. Plot the Results
 fig, ax = plt.subplots(2, 1, figsize=(10, 10))
 
@@ -53,7 +67,7 @@ ax[0].set_aspect('equal') # Keeps the capsule shape from stretching
 # Panel 2: Velocity Magnitude Plot
 cp2 = ax[1].contourf(X, Y, vel_mag, levels=100, cmap='viridis')
 fig.colorbar(cp2, ax=ax[1])
-ax[1].set_title("Final Velocity Magnitude (Mach 5 Inlet)")
+ax[1].set_title(f"Final Velocity Magnitude")
 ax[1].set_xlabel("X Coordinate")
 ax[1].set_ylabel("Y Coordinate")
 ax[1].set_aspect('equal')

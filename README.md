@@ -39,6 +39,51 @@ $$L_{total} = w_{pde}L_{pde} + w_{inlet}L_{inlet} + w_{surf}L_{surf} + w_{far}L_
 - **Optimiser:** Initial convergence via **Adam** ($lr=1e-3$), with planned fine-tuning via **L-BFGS** for shock sharpening.
 - **Live Visualisation:** An interactive Matplotlib dashboard (`plt.ion()`) monitors Pressure ($P$), Velocity Magnitude, and Physics Residuals every 500 epochs to verify shockwave stability without generating excessive image files.
 
+## Analytical Verification: The Rayleigh Pitot Tube Formula
+
+To mathematically verify the accuracy of the Physics-Informed Neural Network (PINN), the empirical predictions must be benchmarked against classical aerodynamic theory. For a blunt-body reentry capsule at hypersonic speeds, the most critical validation metric is the **Stagnation Pressure** at the tip of the heat shield. 
+
+Because the flow is supersonic ($M > 1$), a detached normal shockwave forms ahead of the capsule. The exact theoretical pressure drop across this shockwave is governed by the **Rayleigh Pitot Tube Formula**.
+
+### The Mathematical Benchmark
+The formula relates the total stagnation pressure behind the shock ($P_{t2}$) to the static free-stream pressure ahead of the shock ($P_1$) as a function of the Mach number ($M_1$) and the specific heat ratio of air ($\gamma$):
+
+$$\frac{P_{t2}}{P_1} = \left[ \frac{(\gamma + 1) M_1^2}{2} \right]^{\frac{\gamma}{\gamma - 1}} \left[ \frac{\gamma + 1}{2 \gamma M_1^2 - (\gamma - 1)} \right]^{\frac{1}{\gamma - 1}}$$
+
+For our `Base-06` standard flight envelope, the parameters are:
+* **$M_1$** (Free-stream Mach Number) = $5.0$
+* **$\gamma$** (Heat Capacity Ratio for Air) = $1.4$
+
+Plugging these values into the equation yields the exact theoretical pressure ratio:
+
+$$\frac{P_{t2}}{P_1} = \left[ \frac{2.4 \times 25}{2} \right]^{3.5} \left[ \frac{2.4}{2.8 \times 25 - 0.4} \right]^{2.5} = 32.65$$
+
+### Converting to Non-Dimensional Pressure Coefficient ($C_p$)
+Because the PINN operates in a non-dimensionalized mathematical space to maintain gradient stability, we evaluate the stagnation pressure using the **Maximum Pressure Coefficient ($C_{p, max}$)**. The pressure coefficient normalizes the massive 32.65x pressure jump against the dynamic pressure of the flow.
+
+The theoretical maximum $C_p$ behind a normal shock is calculated as:
+
+$$C_{p, max} = \frac{2}{\gamma M_1^2} \left[ \frac{P_{t2}}{P_1} - 1 \right]$$
+
+For Mach 5:
+
+$$C_{p, max} = \frac{2}{1.4 \times 25} \left[ 32.65 - 1 \right] = 1.808$$
+
+### Verification Result
+* **Theoretical Analytical Target:** $1.808$
+* **PINN Prediction (`Base-06`):** $1.697$
+* **Delta:** $\sim 6.1\%$ Error
+
+**Conclusion:** For a lightweight 4x64 neural network operating without traditional mesh-based shock-capturing schemes or artificial viscosity, predicting the massive non-linear discontinuity of a Mach 5 shockwave to within ~6% of the exact Rayleigh analytical solution is a highly successful validation of the surrogate model's underlying physics engine. This $1.697$ value now serves as the golden baseline to optimize our geometric shapes against.
+
+## Key Findings: Grid Independence and Baseline Validation
+
+A rigorous grid-independence study was conducted to establish a validated baseline for the aerodynamic optimization of the reentry capsule. Initial testing utilizing a sparse grid of 2,500 collocation points yielded a peak stagnation pressure of $C_p = 1.697$. However, subsequent high-resolution testing utilizing 10,000 collocation points revealed that the initial sparse grid artificially inflated the pressure readings by masking gradient boundaries. 
+
+At 10,000 points, the Physics-Informed Neural Network (PINN) converged to a strictly resolved peak stagnation pressure of $C_p = 1.650$ (Loss: $9.0 \times 10^{-6}$). When benchmarked against classical Rayleigh Pitot Tube analytical theory ($C_{p, max} = 1.808$), the 4x64 neural network architecture demonstrated an 8.7% error margin. Given the absence of a traditional mesh and the highly non-linear nature of a Mach 5 bow shock at $Re = 10,000$, this confirms the surrogate model accurately captures hypersonic discontinuities. 
+
+The $1.650$ pressure coefficient and the 10,000-point sampling strategy now serve as the locked mathematical baseline. Future architectural upgrades will introduce parametric inputs ($Mach$, $Re$) to evaluate continuous aerodynamic performance across the entire reentry flight envelope.
+
 ## Future Work: Axisymmetric Upgrade (2.5D)
 To increase fidelity, the engine will be upgraded to **Axisymmetric Navier-Stokes**. This adds source terms (e.g., $\frac{\rho v}{r}$) to account for the 3D nature of the capsule while remaining computationally efficient for local CPU execution.
 

@@ -28,7 +28,7 @@ def get_training_data():
     radius = 1.0
 
     # 1. AIR POINTS (Collocation)
-    n_air = 2500
+    n_air = 10000
     raw_points = generate_lhs_points(n_air, x_min, x_max, y_min, y_max)
     inside_mask = is_inside_capsule(raw_points, radius)
     air = raw_points[~inside_mask]
@@ -80,7 +80,7 @@ def get_training_data():
 
     return inlet, outlet, surface, air, farfield
 
-def plot_domain(inlet, outlet, surface, air):
+def plot_domain(inlet, outlet, surface, air, farfield):
     plt.figure(figsize=(10, 6))
     
     # Plot everything with distinct colors
@@ -88,6 +88,7 @@ def plot_domain(inlet, outlet, surface, air):
     plt.scatter(inlet[:, 0], inlet[:, 1], s=15, c='blue', label='Inlet')
     plt.scatter(outlet[:, 0], outlet[:, 1], s=15, c='green', label='Outlet')
     plt.scatter(surface[:, 0], surface[:, 1], s=15, c='red', label='Capsule Surface')
+    plt.scatter(farfield[:, 0], farfield[:, 1], s=15, c='purple', label='Farfield (Slip Walls)')
     
     plt.axis('equal') # Prevents the circle from looking like an oval
     plt.legend(loc='upper right')
