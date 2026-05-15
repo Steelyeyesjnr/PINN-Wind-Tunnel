@@ -17,9 +17,9 @@ def get_derivatives(u, x, y):
     return du_dx, du_dy
 
 
-def navier_stokes_loss(model, x, y, Re, Mach, gamma=1.4):
+def navier_stokes_loss(model, x, y, Re_norm, Mach_norm, gamma=1.4):
     # 1. Get model predictions (rho, u, v, p)
-    predictions = model(torch.cat([x, y], dim=1))
+    predictions = model(torch.cat([x, y, Re_norm, Mach_norm], dim=1))
     rho = predictions[:,0:1] # density
     u = predictions[:,1:2] # x-velocity
     v = predictions[:,2:3] # y-velocity
@@ -37,7 +37,8 @@ def navier_stokes_loss(model, x, y, Re, Mach, gamma=1.4):
     d_rho_v_dx, d_rho_v_dy = get_derivatives(rho * v, x, y)
 
     # 4. Calculate viscouse stress 
-    mu = 1.0/Re
+    actual_Re = (Re_norm * 10000.0)+ 5000.0
+    mu = 1.0/actual_Re
     div_u = du_dx + dv_dy
     tau_xx = 2 * mu * du_dx - (2.0/3.0)* mu * div_u
     tau_yy = 2 * mu * dv_dy - (2.0/3.0)* mu * div_u

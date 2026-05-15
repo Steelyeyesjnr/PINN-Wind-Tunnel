@@ -6,7 +6,7 @@ class PINN(nn.Module):
 
         # Define a sequence of Linear layers with Tanh activation
         self.net = nn.Sequential(
-            nn.Linear(2, 64),   # Input layer (x, y)
+            nn.Linear(4, 64),   # Input layer (x, y, Re, Mach)
             nn.Tanh(),
             nn.Linear(64, 64),  # Hidden 1
             nn.Tanh(),
@@ -30,7 +30,7 @@ class PINN(nn.Module):
 
 if __name__ == "__main__":
     model = PINN()
-    dummy_input = torch.tensor([[1.5, -0.5]])
+    dummy_input = torch.tensor([[1.5, -0.5, 10000, 5.0]])
     prediction = model(dummy_input)
     print(f"Network Output (rho, u, v, p): {prediction.detach().numpy()}")
     

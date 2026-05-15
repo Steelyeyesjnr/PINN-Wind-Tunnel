@@ -8,7 +8,8 @@
 - [x] **Phase 2: Domain Scaffolding** (`geometry.py` & LHS Sampling)
 - [x] **Phase 3: Neural Network Architecture** (`model.py` & Xavier Init)
 - [x] **Phase 4: Physics Loss Implementation** (`physics.py` & Autograd)
-- [ ] **Phase 5: Training, Optimisation & Visualisation** (In Progress)
+- [x] **Phase 5: Training, Optimisation & Visualisation** (results in `test results/results.md`, test are ongoing)
+- [ ] **Phase 6: Increasing Parametric Inputs to Include Mach and Reynolds Number** (In Progress)
 
 ---
 
@@ -59,13 +60,28 @@ Plugging these values into the equation yields the exact theoretical pressure ra
 $$\frac{P_{t2}}{P_1} = \left[ \frac{2.4 \times 25}{2} \right]^{3.5} \left[ \frac{2.4}{2.8 \times 25 - 0.4} \right]^{2.5} = 32.65$$
 
 ### Converting to Non-Dimensional Pressure Coefficient ($C_p$)
-Because the PINN operates in a non-dimensionalized mathematical space to maintain gradient stability, we evaluate the stagnation pressure using the **Maximum Pressure Coefficient ($C_{p, max}$)**. The pressure coefficient normalizes the massive 32.65x pressure jump against the dynamic pressure of the flow.
+Because the PINN operates in a non-dimensionalised mathematical space to maintain gradient stability, we evaluate the stagnation pressure using the **Maximum Pressure Coefficient ($C_{p, max}$)**. The pressure coefficient normalises the massive 32.65x pressure jump against the dynamic pressure of the flow.
 
-The theoretical maximum $C_p$ behind a normal shock is calculated as:
+To validate the PINN's neural network predictions against classical aerodynamics, we derive this formula from fundamental principles:
 
+**1. The Base Definition**
+The pressure coefficient compares the local pressure jump on the capsule ($P - P_1$) to the kinetic energy of the incoming freestream air, known as dynamic pressure ($q_1$):
+$$C_p = \frac{P - P_1}{q_1}$$
+
+**2. Accounting for Compressibility**
+At Mach 5, the fluid is highly compressible. By applying the Ideal Gas Law and the definition of the speed of sound ($a = \sqrt{\gamma R T}$), we can rewrite the dynamic pressure strictly in terms of Mach number ($M_1$) and the specific heat ratio ($\gamma$):
+$$q_1 = \frac{\gamma}{2} P_1 M_1^2$$
+
+**3. The Compressible $C_p$ Equation**
+Substituting this compressible dynamic pressure back into the base definition yields the general formula for pressure coefficient in high-speed flow:
+$$C_p = \frac{2}{\gamma M_1^2} \left[ \frac{P}{P_1} - 1 \right]$$
+
+**4. The Stagnation Point (Normal Shock)**
+The absolute maximum pressure in the flow field occurs at the stagnation point exactly on the nose of the capsule. By replacing the generic local pressure ($P$) with the total stagnation pressure directly behind the bow shock ($P_{t2}$), we arrive at the theoretical maximum $C_p$:
 $$C_{p, max} = \frac{2}{\gamma M_1^2} \left[ \frac{P_{t2}}{P_1} - 1 \right]$$
 
-For Mach 5:
+**Mach 5 Baseline Validation**
+For our specific baseline test, the stagnation pressure ratio ($\frac{P_{t2}}{P_1}$) is calculated analytically using standard Rayleigh Pitot Tube relations, resulting in a 32.65x pressure jump. Plugging this into the derived equation:
 
 $$C_{p, max} = \frac{2}{1.4 \times 25} \left[ 32.65 - 1 \right] = 1.808$$
 
@@ -74,11 +90,11 @@ $$C_{p, max} = \frac{2}{1.4 \times 25} \left[ 32.65 - 1 \right] = 1.808$$
 * **PINN Prediction (`Base-06`):** $1.697$
 * **Delta:** $\sim 6.1\%$ Error
 
-**Conclusion:** For a lightweight 4x64 neural network operating without traditional mesh-based shock-capturing schemes or artificial viscosity, predicting the massive non-linear discontinuity of a Mach 5 shockwave to within ~6% of the exact Rayleigh analytical solution is a highly successful validation of the surrogate model's underlying physics engine. This $1.697$ value now serves as the golden baseline to optimize our geometric shapes against.
+**Conclusion:** For a lightweight 4x64 neural network operating without traditional mesh-based shock-capturing schemes or artificial viscosity, predicting the massive non-linear discontinuity of a Mach 5 shockwave to within ~6% of the exact Rayleigh analytical solution is a highly successful validation of the surrogate model's underlying physics engine. This $1.697$ value now serves as the golden baseline to optimise our geometric shapes against.
 
 ## Key Findings: Grid Independence and Baseline Validation
 
-A rigorous grid-independence study was conducted to establish a validated baseline for the aerodynamic optimization of the reentry capsule. Initial testing utilizing a sparse grid of 2,500 collocation points yielded a peak stagnation pressure of $C_p = 1.697$. However, subsequent high-resolution testing utilizing 10,000 collocation points revealed that the initial sparse grid artificially inflated the pressure readings by masking gradient boundaries. 
+A rigorous grid-independence study was conducted to establish a validated baseline for the aerodynamic optimisation of the reentry capsule. Initial testing utilising a sparse grid of 2,500 collocation points yielded a peak stagnation pressure of $C_p = 1.697$. However, subsequent high-resolution testing utilising 10,000 collocation points revealed that the initial sparse grid artificially inflated the pressure readings by masking gradient boundaries. 
 
 At 10,000 points, the Physics-Informed Neural Network (PINN) converged to a strictly resolved peak stagnation pressure of $C_p = 1.650$ (Loss: $9.0 \times 10^{-6}$). When benchmarked against classical Rayleigh Pitot Tube analytical theory ($C_{p, max} = 1.808$), the 4x64 neural network architecture demonstrated an 8.7% error margin. Given the absence of a traditional mesh and the highly non-linear nature of a Mach 5 bow shock at $Re = 10,000$, this confirms the surrogate model accurately captures hypersonic discontinuities. 
 
@@ -97,3 +113,5 @@ To increase fidelity, the engine will be upgraded to **Axisymmetric Navier-Stoke
 ## L-BFGS 
 - https://pages.cs.wisc.edu/~yudongchen/cs726_sp23/Lecture_23_L-BFGS.pdf
 - https://towardsdatascience.com/numerical-optimization-based-on-the-l-bfgs-method-f6582135b0ca/
+## Compressible Flow Pitot Tube
+- https://web.mit.edu/16.unified/www/SPRING/fluids/Spring2008/LectureNotes/f16.pdf
